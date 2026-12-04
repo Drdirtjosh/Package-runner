@@ -1800,7 +1800,7 @@
       const USD_PER_CREDIT = 0.015;
       const usdToCredits = (usd) => Math.max(0, Math.round(Number(usd || 0) / USD_PER_CREDIT));
       const BUILTIN_VOICES = [
-        { id: 'free', name: 'Free Voice (Device Enhanced)', provider: 'free', voiceId: null, pricePerMin: 0, desc: 'Uses your phone\'s built-in Enhanced/Premium voice • Free unlimited' },
+        { id: 'free', name: 'Free Phone Voice', provider: 'free', voiceId: null, pricePerMin: 0, desc: 'Uses your phone\'s built-in voice • Free unlimited' },
         { id: 'drdirt', name: 'Dr. Dirt (Existing Voice)', provider: 'elevenlabs', voiceId: 'drdirt', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' },
         { id: 'adam', name: 'Adam (Warm Male)', provider: 'elevenlabs', voiceId: 'adam', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' },
         { id: 'rachel', name: 'Rachel (Warm Female)', provider: 'elevenlabs', voiceId: 'rachel', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' }
@@ -2611,7 +2611,7 @@
           let freePickerHtml = '';
           if (isFree) {
             const cleanList = getCleanEnglishVoices();
-            const autoLbl = 'iPhone Default (Natural)';
+            const autoLbl = 'Phone Default (Natural)';
             const optsHtml = [
               `<option value="" ${!state.freeVoiceURI ? 'selected' : ''}>${escapeHtml(autoLbl)}</option>`,
               ...cleanList.slice(0, 20).map(cv => {
@@ -2623,6 +2623,12 @@
               <div class="inline-row" style="margin-top:2px;">
                 <label for="free-voice-picker" style="font-size:0.72rem; font-weight:800; color:var(--navy); white-space:nowrap;">Phone Voice:</label>
                 <select id="free-voice-picker" style="padding:5px 8px; font-size:0.76rem;">${optsHtml}</select>
+                <button type="button" class="btn btn-outline btn-sm" id="enhanced-voice-help-btn" style="padding:4px 8px; font-size:0.7rem; white-space:nowrap;">ℹ️ Enhanced?</button>
+              </div>
+              <div id="enhanced-voice-help-box" style="display:none; background:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:8px 10px; font-size:0.73rem; color:var(--navy); line-height:1.4;">
+                <strong>How to get Enhanced / Premium free voices:</strong><br/>
+                • <strong>iPhone:</strong> Settings → Accessibility → Spoken Content → Voices → English → download any <em>Enhanced</em> or <em>Premium</em> voice (e.g., Ava, Zoe, Samantha), then refresh this app and pick it above.<br/>
+                • <strong>Android:</strong> Settings → Accessibility → Text-to-speech output → Google Speech Services (gear icon) → Install voice data → English → download a high-quality voice, then refresh this app.
               </div>
             `;
           }
@@ -2641,6 +2647,15 @@
             </div>
           `;
         }).join('');
+
+        const enhancedHelpBtn = voiceEls.list.querySelector('#enhanced-voice-help-btn');
+        const enhancedHelpBox = voiceEls.list.querySelector('#enhanced-voice-help-box');
+        if (enhancedHelpBtn && enhancedHelpBox) {
+          enhancedHelpBtn.addEventListener('click', () => {
+            const isOpen = enhancedHelpBox.style.display === 'block';
+            enhancedHelpBox.style.display = isOpen ? 'none' : 'block';
+          });
+        }
 
         const freePickerEl = voiceEls.list.querySelector('#free-voice-picker');
         if (freePickerEl) {
