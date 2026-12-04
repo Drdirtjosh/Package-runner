@@ -1799,8 +1799,17 @@
       const PRICE_PER_MINUTE_USD = 0.15;
       const USD_PER_CREDIT = 0.015;
       const usdToCredits = (usd) => Math.max(0, Math.round(Number(usd || 0) / USD_PER_CREDIT));
+      const FREE_AI_SPEAKERS = [
+        { id: 'luna', name: 'Luna', label: 'Luna (Warm Female)' },
+        { id: 'apollo', name: 'Apollo', label: 'Apollo (Clear Male)' },
+        { id: 'athena', name: 'Athena', label: 'Athena (Friendly Female)' },
+        { id: 'orion', name: 'Orion', label: 'Orion (Deep Male)' },
+        { id: 'asteria', name: 'Asteria', label: 'Asteria (Crisp Female)' },
+        { id: 'arcas', name: 'Arcas', label: 'Arcas (Smooth Male)' }
+      ];
       const BUILTIN_VOICES = [
-        { id: 'free', name: 'Free Phone Voice', provider: 'free', voiceId: null, pricePerMin: 0, desc: 'Uses your phone\'s built-in voice • Free unlimited' },
+        { id: 'free_ai', name: 'Free AI Voice (Built-In)', provider: 'cf_ai', voiceId: null, pricePerMin: 0, desc: 'Natural AI voices built into the app • Free on iPhone & Android' },
+        { id: 'free', name: 'Free Phone Voice', provider: 'free', voiceId: null, pricePerMin: 0, desc: 'Uses your phone\'s built-in voice • Unlimited offline backup' },
         { id: 'drdirt', name: 'Dr. Dirt (Existing Voice)', provider: 'elevenlabs', voiceId: 'drdirt', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' },
         { id: 'adam', name: 'Adam (Warm Male)', provider: 'elevenlabs', voiceId: 'adam', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' },
         { id: 'rachel', name: 'Rachel (Warm Female)', provider: 'elevenlabs', voiceId: 'rachel', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' }
@@ -1893,7 +1902,9 @@
         voiceEnabled: true,
         voiceSpeed: 1.0,
         freeVoiceURI: '',
-        selectedVoiceId: 'free',
+        freeAiSpeaker: 'luna',
+        userChosePhoneVoice: false,
+        selectedVoiceId: 'free_ai',
         paidVoiceUnlocked: false,
         voicePassword: '',
         billingToken: '',
@@ -2019,6 +2030,7 @@
         billingConfigured: false,
         kvConfigured: false,
         elevenLabsConfigured: false,
+        workersAiConfigured: false,
         squareAppId: '',
         squareLocationId: '',
         squareEnv: 'production',
@@ -2389,6 +2401,39 @@
         await playArrayBufferAudio(arrayBuf);
       }
 
+      async function speakFreeAiVoice(rawText) {
+        const text = formatTextForNaturalSpeech(rawText);
+        const speaker = (state.freeAiSpeaker || 'luna').toLowerCase();
+        const cacheKey = `aura2::${speaker}::${text.toLowerCase()}`;
+
+        let arrayBuf = ttsBufferCache.get(cacheKey);
+        if (!arrayBuf) {
+          arrayBuf = await idbGetClip(cacheKey);
+          if (arrayBuf) ttsBufferCache.set(cacheKey, arrayBuf);
+        }
+
+        if (!arrayBuf) {
+          const res = await fetch('/api/free-tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, speaker })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `Free AI TTS HTTP ${res.status}`);
+          }
+          arrayBuf = await res.arrayBuffer();
+          if (ttsBufferCache.size > 60) {
+            const oldestKey = ttsBufferCache.keys().next().value;
+            ttsBufferCache.delete(oldestKey);
+          }
+          ttsBufferCache.set(cacheKey, arrayBuf);
+          idbPutClip(cacheKey, arrayBuf.slice(0));
+        }
+
+        await playArrayBufferAudio(arrayBuf);
+      }
+
       async function speak(rawText, force = false) {
         if (!rawText) return;
         lastSpokenText = rawText;
@@ -2399,6 +2444,12 @@
         if (activeVoice.provider === 'elevenlabs' && hasPaidVoiceAccess()) {
           try {
             await speakElevenLabsVoice(activeVoice, text, { isFreeSample: false });
+            return;
+          } catch (_) {}
+        }
+        if (activeVoice.provider === 'cf_ai') {
+          try {
+            await speakFreeAiVoice(text);
             return;
           } catch (_) {}
         }
@@ -2427,6 +2478,10 @@
           if (res.ok) {
             const cfg = await res.json();
             serverConfig = { ...serverConfig, ...cfg };
+            if (serverConfig.workersAiConfigured && state.selectedVoiceId === 'free' && !state.userChosePhoneVoice) {
+              state.selectedVoiceId = 'free_ai';
+              saveState();
+            }
           }
         } catch (_) {}
 
@@ -2497,8 +2552,14 @@
         }
 
         if (voiceEls.activeLbl) {
-          const rateTag = active.provider === 'free' ? 'Free' : 'Voice Credits';
-          voiceEls.activeLbl.innerHTML = `Voice: <strong>${escapeHtml(active.name.replace(/\s*\([^)]*\)/, ''))}</strong> (${rateTag} • ${speed.toFixed(2).replace(/\.00$/, '.0')}x)`;
+          const isFreeTier = active.provider === 'free' || active.provider === 'cf_ai';
+          const rateTag = isFreeTier ? 'Free' : 'Voice Credits';
+          let displayName = active.name.replace(/\s*\([^)]*\)/, '');
+          if (active.provider === 'cf_ai') {
+            const sp = FREE_AI_SPEAKERS.find(x => x.id === (state.freeAiSpeaker || 'luna'));
+            displayName = sp ? `${sp.name} AI` : 'Free AI';
+          }
+          voiceEls.activeLbl.innerHTML = `Voice: <strong>${escapeHtml(displayName)}</strong> (${rateTag} • ${speed.toFixed(2).replace(/\.00$/, '.0')}x)`;
         }
 
         if (voiceEls.openBtn) {
@@ -2583,17 +2644,23 @@
         voiceEls.list.innerHTML = all.map(v => {
           const isCurrent = active.id === v.id;
           const isFree = v.provider === 'free';
-          const pillHtml = isFree
+          const isFreeAi = v.provider === 'cf_ai';
+          const pillHtml = (isFree || isFreeAi)
             ? '<span class="voice-pill free">Free</span>'
             : (canUsePaid
                 ? '<span class="voice-pill unlocked">Ready • Credits</span>'
                 : '<span class="voice-pill paid">Voice Credits</span>');
 
           let actionBtns = '';
-          if (isFree) {
+          if (isFreeAi) {
+            actionBtns = `
+              <button type="button" class="btn btn-outline btn-sm voice-sample-btn" data-vid="${escapeHtml(v.id)}">🎧 Test AI</button>
+              <button type="button" class="btn ${isCurrent ? 'btn-green' : 'btn-primary'} btn-sm voice-select-btn" data-vid="${escapeHtml(v.id)}" style="flex:1;">${isCurrent ? '✓ Active' : 'Use Free AI Voice'}</button>
+            `;
+          } else if (isFree) {
             actionBtns = `
               <button type="button" class="btn btn-outline btn-sm voice-sample-btn" data-vid="${escapeHtml(v.id)}">🎧 Test Free</button>
-              <button type="button" class="btn ${isCurrent ? 'btn-green' : 'btn-primary'} btn-sm voice-select-btn" data-vid="${escapeHtml(v.id)}" style="flex:1;">${isCurrent ? '✓ Active' : 'Use Free Voice'}</button>
+              <button type="button" class="btn ${isCurrent ? 'btn-green' : 'btn-primary'} btn-sm voice-select-btn" data-vid="${escapeHtml(v.id)}" style="flex:1;">${isCurrent ? '✓ Active' : 'Use Phone Voice'}</button>
             `;
           } else if (canUsePaid) {
             actionBtns = `
@@ -2609,7 +2676,20 @@
           }
 
           let freePickerHtml = '';
-          if (isFree) {
+          if (isFreeAi) {
+            const curSp = (state.freeAiSpeaker || 'luna').toLowerCase();
+            const aiOpts = FREE_AI_SPEAKERS.map(sp => `<option value="${sp.id}" ${sp.id === curSp ? 'selected' : ''}>${escapeHtml(sp.label)}</option>`).join('');
+            const aiNote = serverConfig.workersAiConfigured
+              ? ''
+              : '<div style="font-size:0.7rem; color:#92400e; background:#fef3c7; padding:5px 8px; border-radius:7px; font-weight:700;">Enable the free Workers AI binding (name: AI) in Cloudflare Pages to activate — auto-uses Phone Voice until then.</div>';
+            freePickerHtml = `
+              <div class="inline-row" style="margin-top:2px;">
+                <label for="free-ai-picker" style="font-size:0.72rem; font-weight:800; color:var(--navy); white-space:nowrap;">AI Voice:</label>
+                <select id="free-ai-picker" style="padding:5px 8px; font-size:0.76rem;">${aiOpts}</select>
+              </div>
+              ${aiNote}
+            `;
+          } else if (isFree) {
             const cleanList = getCleanEnglishVoices();
             const autoLbl = 'Phone Default (Natural)';
             const optsHtml = [
@@ -2648,6 +2728,23 @@
           `;
         }).join('');
 
+        const freeAiPickerEl = voiceEls.list.querySelector('#free-ai-picker');
+        if (freeAiPickerEl) {
+          freeAiPickerEl.addEventListener('change', async () => {
+            unlockMobileAudio();
+            state.freeAiSpeaker = freeAiPickerEl.value || 'luna';
+            saveState();
+            updateVoiceUI();
+            const sp = FREE_AI_SPEAKERS.find(x => x.id === state.freeAiSpeaker);
+            showToast(sp ? `AI Voice: ${sp.name}` : 'AI Voice updated');
+            try {
+              await speakFreeAiVoice(SAMPLE_NAV_PHRASE);
+            } catch (_) {
+              speakBrowserFallback(formatTextForNaturalSpeech(SAMPLE_NAV_PHRASE));
+            }
+          });
+        }
+
         const enhancedHelpBtn = voiceEls.list.querySelector('#enhanced-voice-help-btn');
         const enhancedHelpBox = voiceEls.list.querySelector('#enhanced-voice-help-box');
         if (enhancedHelpBtn && enhancedHelpBox) {
@@ -2678,7 +2775,13 @@
             btn.disabled = true;
             btn.textContent = '▶ Playing...';
             try {
-              if (v.provider === 'free') {
+              if (v.provider === 'cf_ai') {
+                try {
+                  await speakFreeAiVoice(SAMPLE_NAV_PHRASE);
+                } catch (_) {
+                  speakBrowserFallback(formatTextForNaturalSpeech(SAMPLE_NAV_PHRASE));
+                }
+              } else if (v.provider === 'free') {
                 speakBrowserFallback(formatTextForNaturalSpeech(SAMPLE_NAV_PHRASE));
               } else {
                 await speakElevenLabsVoice(v, SAMPLE_NAV_PHRASE, { isFreeSample: true });
@@ -2702,6 +2805,7 @@
               return;
             }
             state.selectedVoiceId = v.id;
+            state.userChosePhoneVoice = (v.id === 'free');
             saveState();
             renderVoiceDropdown();
             showToast(`Voice set to ${v.name}`);
@@ -2767,6 +2871,8 @@
         try {
           if (active.provider === 'elevenlabs' && hasPaidVoiceAccess()) {
             await speakElevenLabsVoice(active, SAMPLE_NAV_PHRASE, { isFreeSample: true });
+          } else if (active.provider === 'cf_ai') {
+            await speakFreeAiVoice(SAMPLE_NAV_PHRASE);
           } else {
             speakBrowserFallback(formatTextForNaturalSpeech(SAMPLE_NAV_PHRASE));
           }

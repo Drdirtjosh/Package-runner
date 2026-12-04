@@ -27,6 +27,9 @@ const BUILTIN_VOICES = {
   rachel: "21m00Tcm4TlvDq8ikWAM"
 };
 
+const FREE_AI_MODEL = "@cf/deepgram/aura-2-en";
+const FREE_AI_SPEAKERS = new Set(["luna", "apollo", "athena", "orion", "asteria", "arcas"]);
+
 function getExpectedPassword(env) {
   const envPw = String(env.VOICE_UNLOCK_PASSWORD || "").trim();
   if (envPw && envPw.toLowerCase() !== "drdirt") return envPw.toLowerCase();
@@ -151,6 +154,7 @@ function handleConfig(env) {
     billingConfigured: squareReady && Boolean(env.ISH_KV),
     kvConfigured: Boolean(env.ISH_KV),
     elevenLabsConfigured: Boolean(env.ELEVENLABS_API_KEY),
+    workersAiConfigured: Boolean(env.AI),
     squareAppId: env.SQUARE_APP_ID || "",
     squareLocationId: env.SQUARE_LOCATION_ID || "",
     squareEnv: String(env.SQUARE_ENV || "production").toLowerCase(),
@@ -558,6 +562,89 @@ async function handleDeleteVoice(request, env) {
   return jsonResponse({ ok: true });
 }
 
+
+async function handleFreeTTS(request, env, ctx) {
+  if (!env.AI) {
+    return jsonResponse({ error: "Workers AI binding (AI) is not attached in Cloudflare Pages yet.", fallbackToDevice: true }, 503);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const text = String(body.text || "").trim().slice(0, 600);
+  if (!text) return jsonResponse({ error: "Missing text." }, 400);
+
+  const rawSpeaker = String(body.speaker || "luna").trim().toLowerCase();
+  const speaker = FREE_AI_SPEAKERS.has(rawSpeaker) ? rawSpeaker : "luna";
+
+  // 1. Check Cloudflare Edge Cache first (0 Neurons for repeated turns across all users!)
+  const cache = caches.default;
+  const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
+  const hash = await sha256Hex(`aura2|${speaker}|${normText}`);
+  const cacheUrl = new URL(request.url);
+  cacheUrl.pathname = `/tts-cache/aura2/${speaker}/${hash}`;
+  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+
+  const cachedHit = await cache.match(cacheKey);
+  if (cachedHit) {
+    const h = new Headers(cachedHit.headers);
+    h.set("X-ISH-Cache", "HIT");
+    return new Response(cachedHit.body, { status: 200, headers: h });
+  }
+
+  // 2. Call Cloudflare Workers AI (@cf/deepgram/aura-2-en)
+  try {
+    const aiRes = await env.AI.run(FREE_AI_MODEL, {
+      text,
+      speaker,
+      encoding: "mp3"
+    });
+
+    let audioBuf = null;
+    if (aiRes instanceof Response) {
+      audioBuf = await aiRes.arrayBuffer();
+    } else if (aiRes instanceof ReadableStream) {
+      audioBuf = await new Response(aiRes).arrayBuffer();
+    } else if (aiRes instanceof ArrayBuffer) {
+      audioBuf = aiRes;
+    } else if (ArrayBuffer.isView(aiRes)) {
+      audioBuf = aiRes.buffer.slice(aiRes.byteOffset, aiRes.byteOffset + aiRes.byteLength);
+    } else if (aiRes && aiRes.audio) {
+      if (typeof aiRes.audio === "string") {
+        const bin = atob(aiRes.audio);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        audioBuf = bytes.buffer;
+      } else if (aiRes.audio instanceof ReadableStream) {
+        audioBuf = await new Response(aiRes.audio).arrayBuffer();
+      }
+    }
+
+    if (!audioBuf || audioBuf.byteLength < 64) {
+      return jsonResponse({ error: "Empty audio from Workers AI.", fallbackToDevice: true }, 502);
+    }
+
+    const resp = new Response(audioBuf, {
+      status: 200,
+      headers: {
+        "Content-Type": "audio/mpeg",
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Expose-Headers": "X-ISH-Cache",
+        "X-ISH-Cache": "MISS"
+      }
+    });
+
+    if (ctx?.waitUntil) {
+      ctx.waitUntil(cache.put(cacheKey, resp.clone()).catch(() => {}));
+    }
+    return resp;
+  } catch (err) {
+    return jsonResponse({
+      error: err?.message || "Free AI voice temporarily unavailable.",
+      fallbackToDevice: true
+    }, 502);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -579,6 +666,7 @@ export default {
     if (url.pathname === "/api/billing/settings" && request.method === "POST") return handleBillingSettings(request, env);
     if (url.pathname === "/api/billing/remove-card" && request.method === "POST") return handleRemoveCard(request, env);
     if (url.pathname === "/api/billing/unlock-password" && request.method === "POST") return handleUnlockPassword(request, env);
+    if (url.pathname === "/api/free-tts" && request.method === "POST") return handleFreeTTS(request, env, ctx);
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTTS(request, env, ctx);
     if (url.pathname === "/api/trial-clone-sample" && request.method === "POST") return handleTrialCloneSample(request, env);
     if (url.pathname === "/api/clone-voice" && request.method === "POST") return handleCloneVoice(request, env);
