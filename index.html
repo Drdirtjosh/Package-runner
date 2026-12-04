@@ -1355,6 +1355,35 @@
       font-weight: 800;
     }
 
+
+    .speed-presets {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .speed-preset-btn {
+      flex: 1;
+      min-width: 44px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--navy);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .speed-preset-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .voice-speed-slider {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
     .plan-mini-btn span {
       font-size: 0.68rem;
       color: var(--muted);
@@ -1407,7 +1436,7 @@
       </div>
     </div>
     <div class="hud-voice-strip">
-      <div class="hud-voice-active-lbl" id="hud-voice-active-lbl">Voice: <strong>Free Voice</strong> ($0)</div>
+      <div class="hud-voice-active-lbl" id="hud-voice-active-lbl">Voice: <strong>Free Voice</strong> (Free)</div>
       <button class="hud-chip-btn paid-voice-trigger" id="hud-paid-voice-btn" type="button">🎙️ Use Paid Voice ▾</button>
     </div>
     <div class="multi-pkg-hud-banner" id="hud-multi-banner"></div>
@@ -1618,24 +1647,41 @@
     <div class="voice-dropdown-panel">
       <div class="voice-dd-head">
         <div>
-          <div class="voice-dd-head-title">🎙️ Voice Options — $0.15/min Pay-As-You-Go</div>
-          <div class="voice-dd-sub" id="voice-dd-status">Free Voice active ($0) • Repeated turns = $0</div>
+          <div class="voice-dd-head-title">🎙️ Voice Options — Voice Credits</div>
+          <div class="voice-dd-sub" id="voice-dd-status">Free Voice active • Repeated turns = 0 credits</div>
         </div>
         <button class="hud-chip-btn" id="voice-dd-close-btn" type="button">✕</button>
       </div>
       <div class="voice-dd-body">
         <div class="voice-cost-note">
-          ⚡ <strong>Per-Minute Billing:</strong> <strong>$0.15 / min</strong> of unique speech (~18 new turns) for <strong>Dr. Dirt</strong>, <strong>Adam</strong>, <strong>Rachel</strong>, or your own <strong>Clone</strong>. Repeated turns replay from cache for <strong>$0.00</strong>.
+          ⚡ <strong>Voice Credits:</strong> Use <strong>Voice Credits</strong> for <strong>Dr. Dirt</strong>, <strong>Adam</strong>, <strong>Rachel</strong>, or your own <strong>Clone</strong>. Repeated turns replay from cache for <strong>0 credits</strong>.
         </div>
 
-        <!-- Automatic Card-on-File Billing & Spending Limit -->
+        <!-- Voice Speed Dial (Works for Free & Paid Voices) -->
+        <div class="voice-section-box" id="voice-speed-box">
+          <div class="voice-section-title">
+            <span>🎛️ Voice Speed Dial</span>
+            <span class="voice-pill unlocked" id="voice-speed-val">1.15x</span>
+          </div>
+          <input type="range" id="voice-speed-slider" class="voice-speed-slider" min="0.75" max="1.75" step="0.05" value="1.15" />
+          <div class="speed-presets" id="voice-speed-presets">
+            <button type="button" class="speed-preset-btn" data-speed="0.9">0.9x</button>
+            <button type="button" class="speed-preset-btn" data-speed="1">1.0x</button>
+            <button type="button" class="speed-preset-btn active" data-speed="1.15">1.15x</button>
+            <button type="button" class="speed-preset-btn" data-speed="1.3">1.3x</button>
+            <button type="button" class="speed-preset-btn" data-speed="1.5">1.5x</button>
+            <button type="button" class="btn btn-outline btn-sm" id="voice-speed-test-btn" style="padding:4px 9px; font-size:0.74rem;">🎧 Test</button>
+          </div>
+        </div>
+
+        <!-- Automatic Card-on-File Voice Credits & Spending Limit -->
         <div class="voice-section-box" id="billing-card-box">
           <div class="voice-section-title">
-            <span>💳 Card on File &amp; Spending Limit</span>
-            <span class="voice-pill free" id="voice-spend-pill">Bal: $0.00</span>
+            <span>💳 Buy Voice Credits &amp; Cap</span>
+            <span class="voice-pill free" id="voice-spend-pill">0 Credits</span>
           </div>
           <div class="helper-text" id="billing-cap-summary" style="margin-bottom:0;">
-            Load a card once ($5.00 initial load). Set your spending cap — auto-reloads in $5.00 increments and stops automatically at your cap (reverts to Free Voice).
+            Load a card once ($5.00 = 333 Voice Credits). Set your spending cap — auto-reloads 333 credits ($5.00) as needed and stops automatically at your cap (reverts to Free Voice).
           </div>
 
           <!-- Step A: Email Account -->
@@ -1652,15 +1698,15 @@
           <div class="inline-row">
             <label for="voice-limit-select" style="font-size:0.76rem; font-weight:800; color:var(--navy); white-space:nowrap;">Spending Cap:</label>
             <select id="voice-limit-select" style="padding:7px 10px; font-size:0.82rem;">
-              <option value="5">$5.00 cap (~33 min / ~600 turns)</option>
-              <option value="10">$10.00 cap (~66 min / ~1,200 turns)</option>
-              <option value="20">$20.00 cap (~133 min / ~2,400 turns)</option>
-              <option value="50">$50.00 cap (~333 min / ~6,000 turns)</option>
+              <option value="5">$5.00 cap (333 Voice Credits)</option>
+              <option value="10">$10.00 cap (667 Voice Credits)</option>
+              <option value="20">$20.00 cap (1,333 Voice Credits)</option>
+              <option value="50">$50.00 cap (3,333 Voice Credits)</option>
             </select>
           </div>
           <label style="display:flex; align-items:center; gap:7px; font-size:0.76rem; font-weight:700; color:var(--navy); cursor:pointer;">
             <input type="checkbox" id="voice-autoreload-cb" checked style="width:16px; height:16px; accent-color:var(--blue);" />
-            <span>Auto-reload $5.00 from card on file until cap is reached</span>
+            <span>Auto-reload 333 credits ($5.00) from card on file until cap is reached</span>
           </label>
 
           <!-- Step C: Saved Card Display OR Square Card Input -->
@@ -1671,7 +1717,7 @@
 
           <div id="billing-sq-wrap" style="display:none; flex-direction:column; gap:7px;">
             <div id="sq-card-container" style="min-height:48px;"></div>
-            <button type="button" class="btn btn-navy btn-sm" id="billing-save-card-btn">💳 Save Card &amp; Load $5.00</button>
+            <button type="button" class="btn btn-navy btn-sm" id="billing-save-card-btn">💳 Save Card &amp; Buy 333 Credits ($5.00)</button>
           </div>
           <div id="billing-setup-note" class="helper-text" style="display:none; margin:0; color:#92400e; background:#fef3c7; padding:7px 9px; border-radius:8px; font-weight:700;"></div>
           <div id="billing-status-msg" class="helper-text" style="margin:0; font-weight:700; color:var(--blue);"></div>
@@ -1684,7 +1730,7 @@
         <div class="voice-section-box">
           <div class="voice-section-title">
             <span>🧬 Clone Your Own Voice</span>
-            <span class="voice-pill paid">$0.15/min</span>
+            <span class="voice-pill paid">Voice Credits</span>
           </div>
           <div class="helper-text" style="margin-bottom:0;">
             Record 20–45s in a quiet spot or upload an audio clip. Try a <strong>Free Sample</strong> first (auto-cleaned), or save it to use on routes.
@@ -1748,11 +1794,13 @@
     (() => {
       /* ================= VOICE & BILLING CONFIG (SERVER-SIDE WORKER) ================= */
       const PRICE_PER_MINUTE_USD = 0.15;
+      const USD_PER_CREDIT = 0.015;
+      const usdToCredits = (usd) => Math.max(0, Math.round(Number(usd || 0) / USD_PER_CREDIT));
       const BUILTIN_VOICES = [
-        { id: 'free', name: 'Free Voice (Device Enhanced)', provider: 'free', voiceId: null, pricePerMin: 0, desc: 'Uses your phone\'s built-in Enhanced/Premium voice • $0 unlimited' },
-        { id: 'drdirt', name: 'Dr. Dirt (Existing Voice)', provider: 'elevenlabs', voiceId: 'drdirt', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Flash v2.5 • $0.15/min unique speech • Repeated turns $0' },
-        { id: 'adam', name: 'Adam (Warm Male)', provider: 'elevenlabs', voiceId: 'adam', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • $0.15/min unique speech • Repeated turns $0' },
-        { id: 'rachel', name: 'Rachel (Warm Female)', provider: 'elevenlabs', voiceId: 'rachel', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • $0.15/min unique speech • Repeated turns $0' }
+        { id: 'free', name: 'Free Voice (Device Enhanced)', provider: 'free', voiceId: null, pricePerMin: 0, desc: 'Uses your phone\'s built-in Enhanced/Premium voice • Free unlimited' },
+        { id: 'drdirt', name: 'Dr. Dirt (Existing Voice)', provider: 'elevenlabs', voiceId: 'drdirt', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' },
+        { id: 'adam', name: 'Adam (Warm Male)', provider: 'elevenlabs', voiceId: 'adam', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' },
+        { id: 'rachel', name: 'Rachel (Warm Female)', provider: 'elevenlabs', voiceId: 'rachel', pricePerMin: PRICE_PER_MINUTE_USD, desc: 'Premade Flash v2.5 • Uses Voice Credits • Repeated turns = 0 credits' }
       ];
       const SAMPLE_NAV_PHRASE = 'In 0.2 miles, turn right onto Old Volcano Road. Attention, 2 packages at this stop.';
 
@@ -1840,6 +1888,7 @@
         activeZips: [],
         startPoint: null,
         voiceEnabled: true,
+        voiceSpeed: 1.15,
         selectedVoiceId: 'free',
         paidVoiceUnlocked: false,
         voicePassword: '',
@@ -2012,7 +2061,11 @@
         cloneSampleBtn: document.getElementById('ish-clone-sample-btn'),
         cloneSaveBtn: document.getElementById('ish-clone-save-btn'),
         cloneStatus: document.getElementById('ish-clone-status'),
-        cloneTrialOut: document.getElementById('ish-clone-trial-out')
+        cloneTrialOut: document.getElementById('ish-clone-trial-out'),
+        speedSlider: document.getElementById('voice-speed-slider'),
+        speedVal: document.getElementById('voice-speed-val'),
+        speedPresets: document.getElementById('voice-speed-presets'),
+        speedTestBtn: document.getElementById('voice-speed-test-btn')
       };
 
       function getAuthHeaders(extra = {}) {
@@ -2115,7 +2168,7 @@
             voiceId: c.voiceId,
             pricePerMin: PRICE_PER_MINUTE_USD,
             isCustom: true,
-            desc: 'Custom cloned voice • Flash v2.5 • $0.15/min • Repeated turns $0'
+            desc: 'Custom cloned voice • Uses Voice Credits • Repeated turns = 0 credits'
           }))
         ];
       }
@@ -2176,6 +2229,12 @@
         window.speechSynthesis.onvoiceschanged = () => { pickBestFreeVoice(); };
       }
 
+      function getVoiceSpeed() {
+        const v = Number(state.voiceSpeed);
+        if (!Number.isFinite(v)) return 1.15;
+        return Math.max(0.75, Math.min(1.75, Math.round(v * 20) / 20));
+      }
+
       function speakBrowserFallback(text) {
         if (!('speechSynthesis' in window)) return;
         try {
@@ -2184,7 +2243,7 @@
           const best = pickBestFreeVoice();
           if (best) u.voice = best;
           u.lang = (best && best.lang) || 'en-US';
-          u.rate = 0.98;
+          u.rate = getVoiceSpeed();
           window.speechSynthesis.speak(u);
         } catch (_) {}
       }
@@ -2195,6 +2254,7 @@
           currentAudioSource = null;
         }
         navAudioEl.pause();
+        const speed = getVoiceSpeed();
 
         const ctx = getSharedAudioCtx();
         if (ctx) {
@@ -2202,6 +2262,7 @@
           const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
           const src = ctx.createBufferSource();
           src.buffer = decoded;
+          src.playbackRate.value = speed;
           src.connect(ctx.destination);
           currentAudioSource = src;
           src.start(0);
@@ -2209,6 +2270,7 @@
         }
         const blobUrl = URL.createObjectURL(new Blob([arrayBuf], { type: 'audio/mpeg' }));
         navAudioEl.src = blobUrl;
+        navAudioEl.playbackRate = speed;
         await navAudioEl.play();
         return true;
       }
@@ -2248,7 +2310,7 @@
               updateVoiceUI();
             }
             if (errData.limitReached) {
-              showToast('Spending cap reached — using Free Voice ($0)');
+              showToast('Spending cap reached — switched to Free Voice');
             }
             throw new Error(errData.error || `TTS HTTP ${res.status}`);
           }
@@ -2265,7 +2327,7 @@
             updateVoiceUI();
           }
           if (autoCharged > 0) {
-            showToast(`Auto-reloaded $${autoCharged.toFixed(2)} from card on file`);
+            showToast(`Auto-reloaded ${usdToCredits(autoCharged)} Voice Credits ($${autoCharged.toFixed(2)})`);
           }
 
           arrayBuf = await res.arrayBuffer();
@@ -2378,9 +2440,18 @@
         els.hudVoiceBtn.textContent = state.voiceEnabled ? '🔊' : '🔇';
         els.hudVoiceBtn.title = state.voiceEnabled ? 'Voice ON' : 'Voice OFF';
 
+        const speed = getVoiceSpeed();
+        if (voiceEls.speedSlider) voiceEls.speedSlider.value = String(speed);
+        if (voiceEls.speedVal) voiceEls.speedVal.textContent = `${speed.toFixed(2).replace(/\.00$/, '.0')}x`;
+        if (voiceEls.speedPresets) {
+          voiceEls.speedPresets.querySelectorAll('.speed-preset-btn').forEach(b => {
+            b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - speed) < 0.01);
+          });
+        }
+
         if (voiceEls.activeLbl) {
-          const rateTag = active.provider === 'free' ? '$0' : `$${PRICE_PER_MINUTE_USD.toFixed(2)}/min`;
-          voiceEls.activeLbl.innerHTML = `Voice: <strong>${escapeHtml(active.name.replace(/\s*\([^)]*\)/, ''))}</strong> (${rateTag})`;
+          const rateTag = active.provider === 'free' ? 'Free' : 'Voice Credits';
+          voiceEls.activeLbl.innerHTML = `Voice: <strong>${escapeHtml(active.name.replace(/\s*\([^)]*\)/, ''))}</strong> (${rateTag} • ${speed.toFixed(2).replace(/\.00$/, '.0')}x)`;
         }
 
         if (voiceEls.openBtn) {
@@ -2389,11 +2460,11 @@
 
         if (voiceEls.statusLine) {
           if (unlocked) {
-            voiceEls.statusLine.textContent = 'Password Unlocked • Unlimited Flash v2.5';
+            voiceEls.statusLine.textContent = 'Password Unlocked • Unlimited Voices';
           } else if (acct) {
-            voiceEls.statusLine.textContent = `Bal: $${Number(acct.balanceUsd || 0).toFixed(2)} • Charged $${Number(acct.totalChargedUsd || 0).toFixed(2)} / $${Number(acct.spendLimitUsd || 5).toFixed(2)} cap`;
+            voiceEls.statusLine.textContent = `${usdToCredits(acct.balanceUsd)} Voice Credits left • Repeated turns = 0 credits`;
           } else {
-            voiceEls.statusLine.textContent = 'Default: Free Voice ($0) • $0.15/min Pay-As-You-Go';
+            voiceEls.statusLine.textContent = 'Default: Free Voice • Repeated turns = 0 credits';
           }
         }
 
@@ -2402,10 +2473,11 @@
             voiceEls.spendPill.textContent = 'Owner Unlocked';
             voiceEls.spendPill.className = 'voice-pill unlocked';
           } else if (acct) {
-            voiceEls.spendPill.textContent = `Bal: $${Number(acct.balanceUsd || 0).toFixed(2)}`;
-            voiceEls.spendPill.className = Number(acct.balanceUsd || 0) > 0 ? 'voice-pill free' : 'voice-pill paid';
+            const creds = usdToCredits(acct.balanceUsd);
+            voiceEls.spendPill.textContent = `${creds} Credits`;
+            voiceEls.spendPill.className = creds > 0 ? 'voice-pill free' : 'voice-pill paid';
           } else {
-            voiceEls.spendPill.textContent = 'Not loaded';
+            voiceEls.spendPill.textContent = '0 Credits';
             voiceEls.spendPill.className = 'voice-pill paid';
           }
         }
@@ -2465,10 +2537,10 @@
           const isCurrent = active.id === v.id;
           const isFree = v.provider === 'free';
           const pillHtml = isFree
-            ? '<span class="voice-pill free">Free • $0</span>'
+            ? '<span class="voice-pill free">Free</span>'
             : (canUsePaid
-                ? `<span class="voice-pill unlocked">Ready • $${PRICE_PER_MINUTE_USD.toFixed(2)}/m</span>`
-                : `<span class="voice-pill paid">$${PRICE_PER_MINUTE_USD.toFixed(2)}/min</span>`);
+                ? '<span class="voice-pill unlocked">Ready • Credits</span>'
+                : '<span class="voice-pill paid">Voice Credits</span>');
 
           let actionBtns = '';
           if (isFree) {
@@ -2485,7 +2557,7 @@
           } else {
             actionBtns = `
               <button type="button" class="btn btn-outline btn-sm voice-sample-btn" data-vid="${escapeHtml(v.id)}">🎧 Free Sample</button>
-              <button type="button" class="btn btn-navy btn-sm voice-focus-billing-btn" style="flex:1;">💳 Load Card ($5+)</button>
+              <button type="button" class="btn btn-navy btn-sm voice-focus-billing-btn" style="flex:1;">💳 Buy Voice Credits</button>
             `;
           }
 
@@ -2577,6 +2649,37 @@
       });
 
       voiceEls.closeBtn?.addEventListener('click', () => voiceEls.modal.classList.remove('open'));
+
+      function setVoiceSpeed(val) {
+        const clamped = Math.max(0.75, Math.min(1.75, Math.round(Number(val) * 20) / 20));
+        state.voiceSpeed = clamped;
+        saveState();
+        updateVoiceUI();
+      }
+
+      voiceEls.speedSlider?.addEventListener('input', (e) => {
+        setVoiceSpeed(e.target.value);
+      });
+
+      voiceEls.speedPresets?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.speed-preset-btn');
+        if (!btn) return;
+        setVoiceSpeed(btn.dataset.speed);
+      });
+
+      voiceEls.speedTestBtn?.addEventListener('click', async () => {
+        unlockMobileAudio();
+        const active = getActiveVoiceOption();
+        try {
+          if (active.provider === 'elevenlabs' && hasPaidVoiceAccess()) {
+            await speakElevenLabsVoice(active, SAMPLE_NAV_PHRASE, { isFreeSample: true });
+          } else {
+            speakBrowserFallback(formatTextForNaturalSpeech(SAMPLE_NAV_PHRASE));
+          }
+        } catch (_) {
+          speakBrowserFallback(formatTextForNaturalSpeech(SAMPLE_NAV_PHRASE));
+        }
+      });
       voiceEls.modal?.addEventListener('click', (e) => {
         if (e.target === voiceEls.modal) voiceEls.modal.classList.remove('open');
       });
@@ -2644,7 +2747,7 @@
           try { squareCardInstance.destroy(); } catch (_) {}
           squareCardInstance = null;
           voiceEls.billingStatus.textContent = data.initialCharged
-            ? '✅ Card saved & $5.00 loaded! Pick a paid voice below.'
+            ? '✅ Card saved & 333 Voice Credits ($5.00) loaded! Pick a voice below.'
             : '✅ Card saved on file!';
           renderVoiceDropdown();
           showToast('Card saved — paid voices ready!');

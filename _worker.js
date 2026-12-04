@@ -1,6 +1,6 @@
 /**
  * I'm Still Here — Cloudflare Pages Worker (_worker.js)
- * - Automatic Square Card-on-File Pay-As-You-Go Billing ($0.15/min, $5.00 auto-reload increments)
+ * - Automatic Square Card-on-File Voice Credits Billing (333 credits per $5.00 auto-reload increment)
  * - Enforces user Spending Limit ($5 / $10 / $20 / $50) — auto-reverts to Free Voice at cap
  * - Server-side ElevenLabs Flash v2.5 TTS (/api/tts) with Cloudflare Edge Cache (0-cost repeats)
  * - Server-side Voice Cloning (/api/clone-voice, /api/trial-clone-sample, /api/delete-voice)
@@ -13,7 +13,7 @@
  *   Variable: SQUARE_APP_ID
  *   Variable: SQUARE_LOCATION_ID
  *   Variable: SQUARE_ENV ("production" or "sandbox")
- *   Variable (optional): VOICE_UNLOCK_PASSWORD (defaults to "drdirt")
+ *   Variable (optional): VOICE_UNLOCK_PASSWORD (defaults to "Sk8bo@rd$4201800")
  */
 
 const PRICE_PER_MIN_USD = 0.15;
@@ -26,6 +26,13 @@ const BUILTIN_VOICES = {
   adam: "pNInz6obpgDQGcFmaJgB",
   rachel: "21m00Tcm4TlvDq8ikWAM"
 };
+
+function getExpectedPassword(env) {
+  const envPw = String(env.VOICE_UNLOCK_PASSWORD || "").trim();
+  if (envPw && envPw.toLowerCase() !== "drdirt") return envPw.toLowerCase();
+  return "sk8bo@rd$4201800";
+}
+
 
 function jsonResponse(obj, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(obj), {
@@ -305,7 +312,7 @@ async function handleRemoveCard(request, env) {
 async function handleUnlockPassword(request, env) {
   const body = await request.json().catch(() => ({}));
   const pw = String(body.password || "").trim().toLowerCase();
-  const expected = String(env.VOICE_UNLOCK_PASSWORD || "drdirt").trim().toLowerCase();
+  const expected = getExpectedPassword(env);
   if (!pw || pw !== expected) {
     return jsonResponse({ ok: false, error: "Incorrect voice password." }, 401);
   }
@@ -335,7 +342,7 @@ async function handleTTS(request, env, ctx) {
   const resolvedVoice = BUILTIN_VOICES[rawVoice] || rawVoice;
   const isFreeSample = Boolean(body.isFreeSample);
   const passwordHeader = String(request.headers.get("X-Voice-Password") || "").trim().toLowerCase();
-  const expectedPw = String(env.VOICE_UNLOCK_PASSWORD || "drdirt").trim().toLowerCase();
+  const expectedPw = getExpectedPassword(env);
   const hasPwHeader = Boolean(passwordHeader && passwordHeader === expectedPw);
 
   // 1. Check Cloudflare Edge Cache first (0-cost repeat playback!)
@@ -508,7 +515,7 @@ async function handleCloneVoice(request, env) {
   }
 
   const passwordHeader = String(request.headers.get("X-Voice-Password") || "").trim().toLowerCase();
-  const expectedPw = String(env.VOICE_UNLOCK_PASSWORD || "drdirt").trim().toLowerCase();
+  const expectedPw = getExpectedPassword(env);
   const { account } = await getSessionAccount(request, env);
   const authorized = (passwordHeader && passwordHeader === expectedPw)
     || Boolean(account && (account.passwordUnlocked || account.balanceUsd > 0 || account.squareCardId));
