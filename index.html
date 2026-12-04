@@ -1647,7 +1647,7 @@
     <div class="voice-dropdown-panel">
       <div class="voice-dd-head">
         <div>
-          <div class="voice-dd-head-title">🎙️ Voice Options — Voice Credits</div>
+          <div class="voice-dd-head-title">🎙️ Voice Options</div>
           <div class="voice-dd-sub" id="voice-dd-status">Free Voice active • Repeated turns = 0 credits</div>
         </div>
         <button class="hud-chip-btn" id="voice-dd-close-btn" type="button">✕</button>
@@ -1660,28 +1660,28 @@
         <!-- Voice Speed Dial (Works for Free & Paid Voices) -->
         <div class="voice-section-box" id="voice-speed-box">
           <div class="voice-section-title">
-            <span>🎛️ Voice Speed Dial</span>
-            <span class="voice-pill unlocked" id="voice-speed-val">1.15x</span>
+            <span>🎛️ Voice Speed</span>
+            <span class="voice-pill unlocked" id="voice-speed-val">1.0x (Natural)</span>
           </div>
-          <input type="range" id="voice-speed-slider" class="voice-speed-slider" min="0.75" max="1.75" step="0.05" value="1.15" />
+          <input type="range" id="voice-speed-slider" class="voice-speed-slider" min="0.75" max="1.75" step="0.05" value="1.0" />
           <div class="speed-presets" id="voice-speed-presets">
             <button type="button" class="speed-preset-btn" data-speed="0.9">0.9x</button>
-            <button type="button" class="speed-preset-btn" data-speed="1">1.0x</button>
-            <button type="button" class="speed-preset-btn active" data-speed="1.15">1.15x</button>
+            <button type="button" class="speed-preset-btn active" data-speed="1">1.0x</button>
+            <button type="button" class="speed-preset-btn" data-speed="1.15">1.15x</button>
             <button type="button" class="speed-preset-btn" data-speed="1.3">1.3x</button>
             <button type="button" class="speed-preset-btn" data-speed="1.5">1.5x</button>
             <button type="button" class="btn btn-outline btn-sm" id="voice-speed-test-btn" style="padding:4px 9px; font-size:0.74rem;">🎧 Test</button>
           </div>
         </div>
 
-        <!-- Automatic Card-on-File Voice Credits & Spending Limit -->
+        <!-- Voice Credits Account & Credit Cap (No dollar/minute values until final payment approval) -->
         <div class="voice-section-box" id="billing-card-box">
           <div class="voice-section-title">
-            <span>💳 Buy Voice Credits &amp; Cap</span>
+            <span>💳 Voice Credits</span>
             <span class="voice-pill free" id="voice-spend-pill">0 Credits</span>
           </div>
           <div class="helper-text" id="billing-cap-summary" style="margin-bottom:0;">
-            Load a card once ($5.00 = 333 Voice Credits). Set your spending cap — auto-reloads 333 credits ($5.00) as needed and stops automatically at your cap (reverts to Free Voice).
+            Enter your email to load Voice Credits. Set your credit cap so auto-reload stops automatically and switches back to Free Voice.
           </div>
 
           <!-- Step A: Email Account -->
@@ -1696,17 +1696,17 @@
 
           <!-- Step B: Spending Limit + Auto-Reload Toggle -->
           <div class="inline-row">
-            <label for="voice-limit-select" style="font-size:0.76rem; font-weight:800; color:var(--navy); white-space:nowrap;">Spending Cap:</label>
+            <label for="voice-limit-select" style="font-size:0.76rem; font-weight:800; color:var(--navy); white-space:nowrap;">Credit Cap:</label>
             <select id="voice-limit-select" style="padding:7px 10px; font-size:0.82rem;">
-              <option value="5">$5.00 cap (333 Voice Credits)</option>
-              <option value="10">$10.00 cap (667 Voice Credits)</option>
-              <option value="20">$20.00 cap (1,333 Voice Credits)</option>
-              <option value="50">$50.00 cap (3,333 Voice Credits)</option>
+              <option value="5">333 Voice Credits</option>
+              <option value="10">667 Voice Credits</option>
+              <option value="20">1,333 Voice Credits</option>
+              <option value="50">3,333 Voice Credits</option>
             </select>
           </div>
           <label style="display:flex; align-items:center; gap:7px; font-size:0.76rem; font-weight:700; color:var(--navy); cursor:pointer;">
             <input type="checkbox" id="voice-autoreload-cb" checked style="width:16px; height:16px; accent-color:var(--blue);" />
-            <span>Auto-reload 333 credits ($5.00) from card on file until cap is reached</span>
+            <span>Auto-reload 333 Voice Credits from card on file until cap is reached</span>
           </label>
 
           <!-- Step C: Saved Card Display OR Square Card Input -->
@@ -1716,8 +1716,11 @@
           </div>
 
           <div id="billing-sq-wrap" style="display:none; flex-direction:column; gap:7px;">
+            <div id="billing-approval-disclosure" style="background:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:8px 10px; font-size:0.74rem; color:var(--navy); line-height:1.35;">
+              <strong>Final Payment Approval:</strong> <strong>$5.00</strong> loads <strong>333 Voice Credits</strong> (~33 min of unique speech at $0.15/min). Auto-reloads in $5.00 (333 credit) increments up to your selected cap.
+            </div>
             <div id="sq-card-container" style="min-height:48px;"></div>
-            <button type="button" class="btn btn-navy btn-sm" id="billing-save-card-btn">💳 Save Card &amp; Buy 333 Credits ($5.00)</button>
+            <button type="button" class="btn btn-navy btn-sm" id="billing-save-card-btn">💳 Approve &amp; Pay $5.00 (333 Credits)</button>
           </div>
           <div id="billing-setup-note" class="helper-text" style="display:none; margin:0; color:#92400e; background:#fef3c7; padding:7px 9px; border-radius:8px; font-weight:700;"></div>
           <div id="billing-status-msg" class="helper-text" style="margin:0; font-weight:700; color:var(--blue);"></div>
@@ -1888,7 +1891,7 @@
         activeZips: [],
         startPoint: null,
         voiceEnabled: true,
-        voiceSpeed: 1.15,
+        voiceSpeed: 1.0,
         selectedVoiceId: 'free',
         paidVoiceUnlocked: false,
         voicePassword: '',
@@ -2231,7 +2234,7 @@
 
       function getVoiceSpeed() {
         const v = Number(state.voiceSpeed);
-        if (!Number.isFinite(v)) return 1.15;
+        if (!Number.isFinite(v)) return 1.0;
         return Math.max(0.75, Math.min(1.75, Math.round(v * 20) / 20));
       }
 
@@ -2256,6 +2259,20 @@
         navAudioEl.pause();
         const speed = getVoiceSpeed();
 
+        // Use HTMLAudioElement when speed != 1.0 so pitch stays natural (no chipmunk distortion)
+        if (Math.abs(speed - 1.0) > 0.01) {
+          try {
+            const blobUrl = URL.createObjectURL(new Blob([arrayBuf], { type: 'audio/mpeg' }));
+            navAudioEl.src = blobUrl;
+            navAudioEl.preservesPitch = true;
+            navAudioEl.webkitPreservesPitch = true;
+            navAudioEl.mozPreservesPitch = true;
+            navAudioEl.playbackRate = speed;
+            await navAudioEl.play();
+            return true;
+          } catch (_) {}
+        }
+
         const ctx = getSharedAudioCtx();
         if (ctx) {
           if (ctx.state === 'suspended') await ctx.resume();
@@ -2270,6 +2287,8 @@
         }
         const blobUrl = URL.createObjectURL(new Blob([arrayBuf], { type: 'audio/mpeg' }));
         navAudioEl.src = blobUrl;
+        navAudioEl.preservesPitch = true;
+        navAudioEl.webkitPreservesPitch = true;
         navAudioEl.playbackRate = speed;
         await navAudioEl.play();
         return true;
@@ -2310,7 +2329,7 @@
               updateVoiceUI();
             }
             if (errData.limitReached) {
-              showToast('Spending cap reached — switched to Free Voice');
+              showToast('Credit cap reached — switched to Free Voice');
             }
             throw new Error(errData.error || `TTS HTTP ${res.status}`);
           }
@@ -2327,7 +2346,7 @@
             updateVoiceUI();
           }
           if (autoCharged > 0) {
-            showToast(`Auto-reloaded ${usdToCredits(autoCharged)} Voice Credits ($${autoCharged.toFixed(2)})`);
+            showToast(`Auto-reloaded ${usdToCredits(autoCharged)} Voice Credits`);
           }
 
           arrayBuf = await res.arrayBuffer();
@@ -2442,7 +2461,7 @@
 
         const speed = getVoiceSpeed();
         if (voiceEls.speedSlider) voiceEls.speedSlider.value = String(speed);
-        if (voiceEls.speedVal) voiceEls.speedVal.textContent = `${speed.toFixed(2).replace(/\.00$/, '.0')}x`;
+        if (voiceEls.speedVal) voiceEls.speedVal.textContent = Math.abs(speed - 1.0) < 0.01 ? '1.0x (Natural)' : `${speed.toFixed(2).replace(/\.00$/, '.0')}x`;
         if (voiceEls.speedPresets) {
           voiceEls.speedPresets.querySelectorAll('.speed-preset-btn').forEach(b => {
             b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - speed) < 0.01);
@@ -2488,7 +2507,7 @@
           voiceEls.emailRow.style.display = signedIn ? 'none' : 'flex';
           voiceEls.acctBar.style.display = signedIn ? 'flex' : 'none';
           if (signedIn && voiceEls.acctLabel) {
-            voiceEls.acctLabel.textContent = `${acct.email} • Charged $${Number(acct.totalChargedUsd || 0).toFixed(2)} / $${Number(acct.spendLimitUsd || 5).toFixed(2)} cap`;
+            voiceEls.acctLabel.textContent = `${acct.email} • ${usdToCredits(acct.balanceUsd)} / ${usdToCredits(acct.spendLimitUsd || 5)} credit cap`;
           }
         }
 
@@ -2521,7 +2540,7 @@
         if (voiceEls.pwInputWrap) voiceEls.pwInputWrap.style.display = unlocked ? 'none' : 'flex';
         if (voiceEls.pwLockBtn) voiceEls.pwLockBtn.style.display = unlocked ? 'inline-flex' : 'none';
         if (voiceEls.cloneSaveBtn) {
-          voiceEls.cloneSaveBtn.textContent = canUsePaid ? '✨ Save & Use Clone' : '💳 Load Card to Save Clone';
+          voiceEls.cloneSaveBtn.textContent = canUsePaid ? '✨ Save & Use Clone' : '💳 Get Credits to Save Clone';
         }
       }
 
@@ -2557,7 +2576,7 @@
           } else {
             actionBtns = `
               <button type="button" class="btn btn-outline btn-sm voice-sample-btn" data-vid="${escapeHtml(v.id)}">🎧 Free Sample</button>
-              <button type="button" class="btn btn-navy btn-sm voice-focus-billing-btn" style="flex:1;">💳 Buy Voice Credits</button>
+              <button type="button" class="btn btn-navy btn-sm voice-focus-billing-btn" style="flex:1;">💳 Get Voice Credits</button>
             `;
           }
 
@@ -2725,7 +2744,7 @@
       voiceEls.saveCardBtn?.addEventListener('click', async () => {
         if (!squareCardInstance) return showToast('Card form not ready yet');
         voiceEls.saveCardBtn.disabled = true;
-        voiceEls.billingStatus.textContent = 'Securing card & loading $5.00...';
+        voiceEls.billingStatus.textContent = 'Approving payment & loading 333 Voice Credits...';
         try {
           const tokenResult = await squareCardInstance.tokenize();
           if (tokenResult.status !== 'OK' || !tokenResult.token) {
@@ -2807,7 +2826,7 @@
 
       voiceEls.limitSelect?.addEventListener('change', () => {
         syncBillingPreferences();
-        showToast(`Spending cap set to $${Number(voiceEls.limitSelect.value).toFixed(2)}`);
+        showToast(`Credit cap set to ${usdToCredits(voiceEls.limitSelect.value)} Voice Credits`);
       });
       voiceEls.autoReloadCb?.addEventListener('change', syncBillingPreferences);
 
