@@ -1892,6 +1892,7 @@
         startPoint: null,
         voiceEnabled: true,
         voiceSpeed: 1.0,
+        freeVoiceURI: '',
         selectedVoiceId: 'free',
         paidVoiceUnlocked: false,
         voicePassword: '',
@@ -2207,29 +2208,48 @@
           .trim();
       }
 
-      function pickBestFreeVoice() {
-        if (!('speechSynthesis' in window)) return null;
+      const BAD_FREE_VOICE_RX = /(eloquence|espeak|bad\s*news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good\s*news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|albert|hysterical|pipe|princess|deranged|novelty)/i;
+
+      function scoreFreeVoice(v) {
+        const n = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
+        if (BAD_FREE_VOICE_RX.test(n)) return -1000;
+        let s = 0;
+        if (/premium/.test(n)) s += 120;
+        if (/enhanced/.test(n)) s += 90;
+        if (/(siri|natural|neural)/.test(n)) s += 70;
+        if (/(samantha|ava|zoe|evan|allison|nicky|aaron|alex)/.test(n)) s += 55;
+        if (/(daniel|karen|moira|tessa|serena|martha|arthur|gordon)/.test(n)) s += 35;
+        if (/google us english/.test(n)) s += 50;
+        if (/en[-_]us/i.test(v.lang || '')) s += 25;
+        if (v.localService) s += 10;
+        if (v.default) s += 5;
+        return s;
+      }
+
+      function getCleanEnglishVoices() {
+        if (!('speechSynthesis' in window)) return [];
         const voices = window.speechSynthesis.getVoices() || [];
-        if (!voices.length) return null;
         const en = voices.filter(v => /^en[-_]/i.test(v.lang || ''));
-        const pool = en.length ? en : voices;
-        const scoreVoice = (v) => {
-          const n = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
-          let s = 0;
-          if (/premium/.test(n)) s += 100;
-          if (/enhanced/.test(n)) s += 80;
-          if (/(ava|zoe|evan|samantha|allison|nicky|aaron|siri|natural|neural)/.test(n)) s += 45;
-          if (/google us english/.test(n)) s += 40;
-          if (/en[-_]us/i.test(v.lang || '')) s += 20;
-          if (v.localService) s += 10;
-          if (/(compact|espeak|fred|albert|zarvox|trinoids)/.test(n)) s -= 60;
-          return s;
-        };
-        return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || null;
+        const clean = en.filter(v => !BAD_FREE_VOICE_RX.test(`${v.name || ''} ${v.voiceURI || ''}`));
+        const pool = clean.length ? clean : en;
+        return [...pool].sort((a, b) => scoreFreeVoice(b) - scoreFreeVoice(a));
+      }
+
+      function pickBestFreeVoice() {
+        const clean = getCleanEnglishVoices();
+        if (!clean.length) return null;
+        if (state.freeVoiceURI) {
+          const picked = clean.find(v => v.voiceURI === state.freeVoiceURI || v.name === state.freeVoiceURI);
+          if (picked) return picked;
+        }
+        return clean[0] || null;
       }
 
       if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
-        window.speechSynthesis.onvoiceschanged = () => { pickBestFreeVoice(); };
+        window.speechSynthesis.onvoiceschanged = () => {
+          pickBestFreeVoice();
+          if (voiceEls.modal && voiceEls.modal.classList.contains('open')) renderVoiceDropdown();
+        };
       }
 
       function getVoiceSpeed() {
@@ -2246,6 +2266,7 @@
           const best = pickBestFreeVoice();
           if (best) u.voice = best;
           u.lang = (best && best.lang) || 'en-US';
+          u.pitch = 1.0;
           u.rate = getVoiceSpeed();
           window.speechSynthesis.speak(u);
         } catch (_) {}
@@ -2580,6 +2601,26 @@
             `;
           }
 
+          let freePickerHtml = '';
+          if (isFree) {
+            const cleanList = getCleanEnglishVoices();
+            const bestAuto = cleanList[0];
+            const autoLbl = bestAuto ? `Auto (${bestAuto.name})` : 'Auto (iPhone Default)';
+            const optsHtml = [
+              `<option value="" ${!state.freeVoiceURI ? 'selected' : ''}>${escapeHtml(autoLbl)}</option>`,
+              ...cleanList.slice(0, 20).map(cv => {
+                const sel = state.freeVoiceURI === cv.voiceURI ? 'selected' : '';
+                return `<option value="${escapeHtml(cv.voiceURI)}" ${sel}>${escapeHtml(cv.name)} (${escapeHtml(cv.lang)})</option>`;
+              })
+            ].join('');
+            freePickerHtml = `
+              <div class="inline-row" style="margin-top:2px;">
+                <label for="free-voice-picker" style="font-size:0.72rem; font-weight:800; color:var(--navy); white-space:nowrap;">Phone Voice:</label>
+                <select id="free-voice-picker" style="padding:5px 8px; font-size:0.76rem;">${optsHtml}</select>
+              </div>
+            `;
+          }
+
           return `
             <div class="voice-opt-card ${isCurrent ? 'active' : ''}">
               <div class="voice-opt-top">
@@ -2589,10 +2630,23 @@
                 </div>
                 ${pillHtml}
               </div>
+              ${freePickerHtml}
               <div class="voice-opt-actions">${actionBtns}</div>
             </div>
           `;
         }).join('');
+
+        const freePickerEl = voiceEls.list.querySelector('#free-voice-picker');
+        if (freePickerEl) {
+          freePickerEl.addEventListener('change', () => {
+            unlockMobileAudio();
+            state.freeVoiceURI = freePickerEl.value || '';
+            saveState();
+            const chosen = pickBestFreeVoice();
+            showToast(chosen ? `Free voice: ${chosen.name}` : 'Free voice: Auto');
+            speakBrowserFallback(formatTextForNaturalSpeech('Voice test. Turn right onto Old Volcano Road.'));
+          });
+        }
 
         voiceEls.list.querySelectorAll('.voice-sample-btn').forEach(btn => {
           btn.addEventListener('click', async () => {
