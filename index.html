@@ -2236,18 +2236,14 @@
       }
 
       function pickBestFreeVoice() {
+        if (!state.freeVoiceURI) return null; // Keep iPhone's natural default voice unless user picks another
         const clean = getCleanEnglishVoices();
         if (!clean.length) return null;
-        if (state.freeVoiceURI) {
-          const picked = clean.find(v => v.voiceURI === state.freeVoiceURI || v.name === state.freeVoiceURI);
-          if (picked) return picked;
-        }
-        return clean[0] || null;
+        return clean.find(v => v.voiceURI === state.freeVoiceURI || v.name === state.freeVoiceURI) || null;
       }
 
       if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
         window.speechSynthesis.onvoiceschanged = () => {
-          pickBestFreeVoice();
           if (voiceEls.modal && voiceEls.modal.classList.contains('open')) renderVoiceDropdown();
         };
       }
@@ -2258,17 +2254,28 @@
         return Math.max(0.75, Math.min(1.75, Math.round(v * 20) / 20));
       }
 
+      let freeSpeakTimer = null;
       function speakBrowserFallback(text) {
         if (!('speechSynthesis' in window)) return;
         try {
+          if (freeSpeakTimer) { clearTimeout(freeSpeakTimer); freeSpeakTimer = null; }
+          const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
           window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          const best = pickBestFreeVoice();
-          if (best) u.voice = best;
-          u.lang = (best && best.lang) || 'en-US';
-          u.pitch = 1.0;
-          u.rate = getVoiceSpeed();
-          window.speechSynthesis.speak(u);
+          const runSpeak = () => {
+            const u = new SpeechSynthesisUtterance(text);
+            const chosen = pickBestFreeVoice();
+            if (chosen) u.voice = chosen;
+            u.lang = (chosen && chosen.lang) || 'en-US';
+            u.pitch = 1.0;
+            u.rate = getVoiceSpeed();
+            window.speechSynthesis.speak(u);
+          };
+          // Small delay after cancel() prevents iOS Safari from glitching the voice on repeated taps
+          if (wasBusy) {
+            freeSpeakTimer = setTimeout(runSpeak, 75);
+          } else {
+            runSpeak();
+          }
         } catch (_) {}
       }
 
@@ -2604,8 +2611,7 @@
           let freePickerHtml = '';
           if (isFree) {
             const cleanList = getCleanEnglishVoices();
-            const bestAuto = cleanList[0];
-            const autoLbl = bestAuto ? `Auto (${bestAuto.name})` : 'Auto (iPhone Default)';
+            const autoLbl = 'iPhone Default (Natural)';
             const optsHtml = [
               `<option value="" ${!state.freeVoiceURI ? 'selected' : ''}>${escapeHtml(autoLbl)}</option>`,
               ...cleanList.slice(0, 20).map(cv => {
